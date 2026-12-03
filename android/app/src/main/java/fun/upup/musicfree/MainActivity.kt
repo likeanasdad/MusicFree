@@ -3,7 +3,6 @@ package `fun`.upup.musicfree
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
-import android.os.Build
 import android.os.Bundle
 import android.view.View
 import com.facebook.react.ReactActivity
@@ -25,36 +24,52 @@ class MainActivity : ReactActivity() {
     installTvFocusHighlight()
   }
 
+  /** 当前被高亮的 View，只清自己设过的那个，避免误清 RN 自己的 foreground */
+  private var tvFocusedView: View? = null
+
   /**
    * TV 焦点高亮：手机版 React Native 只把焦点移到 View 上，不画任何视觉反馈，
-   * 遥控器操作等于盲操。这里挂一次全局焦点监听，给获得焦点的 View 装上系统级的
-   * 默认高亮（defaultFocusHighlight），一处生效、覆盖全部界面，且高亮由系统跟随
-   * View 的位置与滚动绘制，不需要自己算坐标。
+   * 遥控器操作等于盲操。这里挂一次全局焦点监听，给获得焦点的 View 设一圈描边
+   * （foreground），一处生效、覆盖全部界面。
    *
-   * API 26 以下没有这两个接口，直接跳过（电视端最低 Android 11，走得到）。
+   * 用 foreground 而不是 background：background 会和 RN 自己设的背景色/圆角冲突，
+   * 而 foreground 绘制在内容之上、参与 View 自身的坐标变换，滚动和布局变化都不用
+   * 自己算坐标，离开焦点时置空即可复原。
+   *
+   * （View 只有公开的 setDefaultFocusHighlightEnabled，能设自定义 drawable 的
+   *  setDefaultFocusHighlight 是 @hide，编译不过，所以走 foreground。）
    */
   private fun installTvFocusHighlight() {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-      return
-    }
-
     val decor = window?.decorView ?: return
-    val density = resources.displayMetrics.density
-    val strokeWidth = (3f * density).toInt().coerceAtLeast(2)
-    val cornerRadius = 12f * density
+    val dm = resources.displayMetrics
+    val strokeWidth = (3f * dm.density).toInt().coerceAtLeast(2)
+    val cornerRadius = 10f * dm.density
+    // 全屏容器（页面根 View）也常拿到焦点，给它画框等于整屏一圈，跳过
+    val maxW = dm.widthPixels * 0.92f
+    val maxH = dm.heightPixels * 0.70f
 
     decor.viewTreeObserver.addOnGlobalFocusChangeListener { _, newFocus ->
-      val target: View = newFocus ?: return@addOnGlobalFocusChangeListener
-      // 每个 View 各自持有 drawable：同一个实例被多个 View 共用时，绘制过程中的
-      // setBounds 会互相覆盖，高亮会跑到别的元素上
+      if (tvFocusedView !== newFocus) {
+        tvFocusedView?.let { stale ->
+          stale.foreground = null
+          stale.invalidate()
+        }
+        tvFocusedView = null
+      }
+
+      val target = newFocus ?: return@addOnGlobalFocusChangeListener
+      if (target === tvFocusedView) return@addOnGlobalFocusChangeListener
+      if (target.width > maxW && target.height > maxH) return@addOnGlobalFocusChangeListener
+
+      // 每个 View 各自持有 drawable：共用实例时 setBounds 会互相覆盖，框会跑到别处
       val ring = GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
         setColor(Color.TRANSPARENT)
         setStroke(strokeWidth, 0xFF6FE3FF.toInt())
         this.cornerRadius = cornerRadius
       }
-      target.defaultFocusHighlightEnabled = true
-      target.defaultFocusHighlight = ring
+      target.foreground = ring
+      tvFocusedView = target
       target.invalidate()
     }
   }
