@@ -27,13 +27,14 @@ on:
           - release
           - debug
       abi:
-        description: '目标架构（all = 全 ABI 分包 + universal；arm64-v8a = 仅 64 位真机，构建更快）'
+        description: '目标架构（armeabi-v7a = 仅 32 位设备，最快；arm64-v8a = 仅 64 位真机；all = 全 ABI 分包 + universal）'
         required: true
-        default: 'all'
+        default: 'armeabi-v7a'
         type: choice
         options:
-          - all
+          - armeabi-v7a
           - arm64-v8a
+          - all
 
 permissions:
   contents: read

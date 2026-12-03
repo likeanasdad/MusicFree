@@ -13,6 +13,15 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
+    <!-- TV 适配：声明为非必需触摸屏设备，并声明可运行在 leanback（Android TV）环境。
+         required="false" 保证手机端安装不受影响 -->
+    <uses-feature
+        android:name="android.hardware.touchscreen"
+        android:required="false" />
+    <uses-feature
+        android:name="android.software.leanback"
+        android:required="false" />
+
     <!-- 浏览准入要核对车机端的签名与系统属性，须能看到这些包 -->
     <queries>
         <package android:name="com.google.android.projection.gearhead" />
@@ -25,6 +34,7 @@
       android:label="@string/app_name"
       android:icon="@mipmap/ic_launcher"
       android:roundIcon="@mipmap/ic_launcher_round"
+      android:banner="@mipmap/ic_launcher"
       android:enableOnBackInvokedCallback="false"
       android:allowBackup="false"
       android:theme="@style/AppTheme"
@@ -50,6 +60,8 @@
         <intent-filter>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
+            <!-- TV 桌面（leanback launcher）首屏入口 -->
+            <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
         </intent-filter>
         <!-- 声明为音乐应用：系统与语音助手据此列出本应用 -->
         <intent-filter>
