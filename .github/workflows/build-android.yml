@@ -98,10 +98,13 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
+          # fork 场景：没有签名密钥时不报错，回退到仓库自带的 debug.keystore（签名稳定，可覆盖升级）。
+          # 上游仓库配了密钥，走原本的 release 签名路径。
           for var in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
             if [ -z "${!var}" ]; then
-              echo "::error::Missing required secret ${var} in environment 'android-release'."
-              exit 1
+              echo "::warning::Secret ${var} 未配置，本次改用 debug.keystore 签名。"
+              echo "FALLBACK_DEBUG_SIGNING=1" >> "$GITHUB_ENV"
+              exit 0
             fi
           done
 

@@ -151,9 +151,9 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.release
+            // 有签名密钥（keystore.properties）就用 release 签名；fork 里没配密钥时回退到 debug.keystore，
+            // 否则 assembleRelease 会产出未签名包。回退签名固定，后续版本可覆盖安装。
+            signingConfig keystoreProperties['RELEASE_STORE_FILE'] ? signingConfigs.release : signingConfigs.debug
             minifyEnabled enableReleaseShrinking
             // 资源裁剪依赖 R8 的可达性分析，只在 minify 开启时生效
             shrinkResources enableReleaseShrinking
