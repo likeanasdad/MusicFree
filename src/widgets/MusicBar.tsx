@@ -223,6 +223,9 @@ export function MusicBar() {
                             mainWidth.value = e.nativeEvent.layout.width;
                         }}
                         accessible
+                        /* TV: 让方向键能停在播放条上，OK 键直接进播放详情页 */
+                        focusable
+                        onClick={openDetail}
                         accessibilityRole="button"
                         accessibilityLabel={mainLabel}
                         accessibilityActions={[
